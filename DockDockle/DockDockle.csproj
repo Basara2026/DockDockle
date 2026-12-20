@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>DockDockle</RootNamespace>
+    <AssemblyName>DockDockle</AssemblyName>
+    <ApplicationIcon>Assets\DockDockle.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- ThemeMode (Fluent テーマ) は実験的 API のため警告を抑制 -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <!--
+      最小化アニメーション(ジーニー効果)を Direct3D 11 + DirectComposition で描画する。
+      NuGet の復元やビルドに失敗する場合は false にすると、WPF 描画版だけでビルドできる。
+    -->
+    <UseD3DGenie>true</UseD3DGenie>
+  </PropertyGroup>
+
+  <!--
+    最小化の直前にフックするための DLL とヘルパーは、同じソリューションの Hook\ のネイティブ(C)プロジェクトで作られ、
+    ビルド後にこのプロジェクトの出力フォルダーへコピーされる(Visual Studio の「C++ によるデスクトップ開発」が必要)。
+    C++ の機能を入れていない場合でも、DockDockle 本体はビルドできる(その場合、フックの機能だけ使えない)。
+  -->
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Hook\out\**;Hook\obj\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\FolderOpenIcon.png" />
+    <Resource Include="Assets\OpenArrow.png" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(UseD3DGenie)' == 'true'">
+    <DefineConstants>$(DefineConstants);USE_D3D_GENIE</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(UseD3DGenie)' == 'true'">
+    <PackageReference Include="Vortice.Direct3D11" Version="3.*" />
+  </ItemGroup>
+
+</Project>

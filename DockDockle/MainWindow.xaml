@@ -1,0 +1,22 @@
+<Window x:Class="DockDockle.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DockDockle"
+        WindowStyle="None" AllowsTransparency="True" Background="{x:Null}"
+        ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False" Topmost="True"
+        AllowDrop="True" Focusable="False"
+        DragEnter="Window_DragOver" DragOver="Window_DragOver" DragLeave="Window_DragLeave" Drop="Window_Drop">
+    <Canvas x:Name="Root">
+        <Canvas.RenderTransform>
+            <TranslateTransform x:Name="HideTransform" />
+        </Canvas.RenderTransform>
+        <Border x:Name="Bar" CornerRadius="18" BorderThickness="1"
+                MouseRightButtonUp="Bar_MouseRightButtonUp" />
+        <TextBlock x:Name="EmptyHint" Text="ここにファイルやフォルダーをドロップして追加"
+                   FontSize="13" IsHitTestVisible="False" Visibility="Collapsed" />
+        <Border x:Name="HoverLabel" CornerRadius="8" Padding="10,5" BorderThickness="1"
+                IsHitTestVisible="False" Visibility="Collapsed">
+            <TextBlock x:Name="HoverLabelText" FontSize="13" />
+        </Border>
+    </Canvas>
+</Window>

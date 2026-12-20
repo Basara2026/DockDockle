@@ -1,0 +1,3 @@
+; 32 ビットのビルドでも、エクスポート名を装飾なしの DockHookProc にする(DockDockle と DockDockleHookHost32 が GetProcAddress で探す名前)
+EXPORTS
+    DockHookProc

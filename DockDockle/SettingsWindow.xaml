@@ -1,0 +1,230 @@
+<Window x:Class="DockDockle.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:DockDockle"
+        Title="DockDockle の設定" Width="580" MinWidth="480" MaxWidth="{x:Static SystemParameters.MaximizedPrimaryScreenWidth}" MaxHeight="{x:Static SystemParameters.MaximizedPrimaryScreenHeight}" SizeToContent="Height"
+        WindowStartupLocation="CenterScreen" ResizeMode="CanResize" PreviewKeyDown="Window_PreviewKeyDown">
+    <Window.Resources>
+        <!-- タブの見出しの並びだけを表示する TabControl(中身を表示する枠は持たない) -->
+        <Style x:Key="TabStripOnly" TargetType="TabControl" BasedOn="{StaticResource {x:Type TabControl}}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <TabPanel IsItemsHost="True" Background="Transparent" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- タブの見出しの文字色: 選んでいない側が、ダークモードで黒くなって読めないため、ウィンドウの文字色に合わせる -->
+        <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Window}}" />
+        </Style>
+
+        <!-- チェックボックスの文字が、ほかの項目の文字より細く見えるため、ウィンドウと同じフォント・太さに合わせる -->
+        <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="FontFamily" Value="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=Window}}" />
+            <Setter Property="FontWeight" Value="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=Window}}" />
+        </Style>
+    </Window.Resources>
+    <Grid>
+    <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <!-- 動作設定 / Theme の切り替えタブ(見出しだけ。中身は、下の 2 つのパネルを切り替えて表示する) -->
+    <TabControl x:Name="SettingsTabs" Grid.Row="0" Margin="20,10,20,0" Style="{StaticResource TabStripOnly}"
+                SelectionChanged="Tab_SelectionChanged">
+        <TabItem Header="動作設定" />
+        <TabItem Header="Theme" />
+    </TabControl>
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+    <Grid>
+    <StackPanel x:Name="BehaviorPanel" Margin="20">
+        <TextBlock Text="Dock を表示する位置" />
+        <ComboBox x:Name="PositionCombo" Margin="0,4,0,12" HorizontalAlignment="Left" MinWidth="160"
+                  SelectionChanged="Position_SelectionChanged">
+            <ComboBoxItem Content="画面の下" />
+            <ComboBoxItem Content="画面の左" />
+            <ComboBoxItem Content="画面の右" />
+            <ComboBoxItem Content="画面の上" />
+        </ComboBox>
+
+        <TextBlock Text="アイコンのサイズ" />
+        <Grid Margin="0,4,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" MinWidth="64" />
+            </Grid.ColumnDefinitions>
+            <Slider x:Name="IconSizeSlider" Minimum="24" Maximum="96" TickFrequency="4"
+                    IsSnapToTickEnabled="True" ValueChanged="Slider_ValueChanged" />
+            <TextBlock x:Name="IconSizeText" Grid.Column="1" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+        </Grid>
+
+        <TextBlock Text="拡大時の倍率" />
+        <Grid Margin="0,4,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" MinWidth="64" />
+            </Grid.ColumnDefinitions>
+            <Slider x:Name="ScaleSlider" Minimum="1.0" Maximum="3.0" TickFrequency="0.1"
+                    IsSnapToTickEnabled="True" ValueChanged="Slider_ValueChanged" />
+            <TextBlock x:Name="ScaleText" Grid.Column="1" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+        </Grid>
+
+        <TextBlock Text="画面端との間隔" />
+        <Grid Margin="0,4,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" MinWidth="64" />
+            </Grid.ColumnDefinitions>
+            <Slider x:Name="MarginSlider" Minimum="0" Maximum="48" TickFrequency="2"
+                    IsSnapToTickEnabled="True" ValueChanged="Slider_ValueChanged" />
+            <TextBlock x:Name="MarginText" Grid.Column="1" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+        </Grid>
+
+        <TextBlock Text="アイコン名のフォント" />
+        <ComboBox x:Name="FontCombo" Margin="0,4,0,12" MaxDropDownHeight="360"
+                  SelectionChanged="Font_SelectionChanged">
+            <ComboBox.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding}" FontFamily="{Binding}" FontSize="14" />
+                </DataTemplate>
+            </ComboBox.ItemTemplate>
+        </ComboBox>
+
+        <TextBlock Text="アイコン名の文字サイズ" />
+        <Grid Margin="0,4,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" MinWidth="64" />
+            </Grid.ColumnDefinitions>
+            <Slider x:Name="LabelSizeSlider" Minimum="8" Maximum="40" TickFrequency="1"
+                    IsSnapToTickEnabled="True" ValueChanged="Slider_ValueChanged" />
+            <TextBlock x:Name="LabelSizeText" Grid.Column="1" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+        </Grid>
+
+        <TextBlock Text="最小化・復元アニメーションの速さ" TextWrapping="Wrap" />
+        <Grid Margin="0,4,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" MinWidth="64" />
+            </Grid.ColumnDefinitions>
+            <Slider x:Name="AnimSlider" Minimum="0.3" Maximum="3.0" TickFrequency="0.1"
+                    IsSnapToTickEnabled="True" ValueChanged="Slider_ValueChanged" />
+            <TextBlock x:Name="AnimText" Grid.Column="1" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+        </Grid>
+
+        <CheckBox x:Name="RecycleBinCheck" Click="Setting_Changed" Margin="0,0,0,6">
+            <TextBlock Text="ごみ箱を Dock に表示する" TextWrapping="Wrap" />
+        </CheckBox>
+        <CheckBox x:Name="RunningAppsCheck" Click="Setting_Changed" Margin="0,0,0,6">
+            <TextBlock Text="未登録アプリを Dock に表示する" TextWrapping="Wrap" />
+        </CheckBox>
+        <CheckBox x:Name="RecentAppsCheck" Click="Setting_Changed" Margin="0,0,0,6">
+            <TextBlock Text="最近使った未登録アプリを最大3つまで Dock に表示する" TextWrapping="Wrap" />
+        </CheckBox>
+        <CheckBox x:Name="MinimizedCheck" Click="Setting_Changed" Margin="0,0,0,6">
+            <TextBlock Text="最小化アイコンを Dock に表示する" TextWrapping="Wrap" />
+        </CheckBox>
+        <CheckBox x:Name="AnimateCheck" Click="Setting_Changed" Margin="0,0,0,6">
+            <TextBlock Text="最小化・復元のアニメーションを使う(Windows 標準のアニメーションは停止)" TextWrapping="Wrap" />
+        </CheckBox>
+        <CheckBox x:Name="HookCheck" Click="Setting_Changed" Margin="0,0,0,6">
+            <TextBlock Text="最小化の直前にフックして、ウィンドウが一瞬消えないようにする(全プロセスに DLL を注入。セキュリティソフトが反応することがあります)" TextWrapping="Wrap" />
+        </CheckBox>
+        <CheckBox x:Name="D3DGenieCheck" Click="Setting_Changed" Margin="0,0,0,6">
+            <TextBlock Text="最小化・復元アニメーションに Direct3D 11 を使う(使えない場合は通常描画)" TextWrapping="Wrap" />
+        </CheckBox>
+        <CheckBox x:Name="D3DFanCheck" Click="Setting_Changed" Margin="0,0,0,6">
+            <TextBlock Text="ファン表示に Direct3D 11 を使う(使えない場合は通常描画)" TextWrapping="Wrap" />
+        </CheckBox>
+        <CheckBox x:Name="ClickMinimizeCheck" Click="Setting_Changed" Margin="0,0,0,6">
+            <TextBlock Text="起動中のアプリがアクティブなときにアイコンをクリックすると最小化する" TextWrapping="Wrap" />
+        </CheckBox>
+        <CheckBox x:Name="PreviewCheck" Click="Setting_Changed" Margin="0,0,0,6">
+            <TextBlock Text="起動中のアプリにマウスを重ねたらウィンドウのサムネイルを表示する" TextWrapping="Wrap" />
+        </CheckBox>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+            <CheckBox x:Name="AutoHideCheck" Click="Setting_Changed">
+                <TextBlock Text="Dock を自動的に隠す" />
+            </CheckBox>
+            <CheckBox x:Name="AvoidOverlapCheck" Click="Setting_Changed" Margin="24,0,0,0">
+                <TextBlock Text="ウィンドウが Dock に重ならないようにする" />
+            </CheckBox>
+        </StackPanel>
+        <CheckBox x:Name="LabelCheck" Click="Setting_Changed" Margin="0,0,0,6">
+            <TextBlock Text="アイコン名を表示する" TextWrapping="Wrap" />
+        </CheckBox>
+        <CheckBox x:Name="IndicatorCheck" Click="Setting_Changed" Margin="0,0,0,6">
+            <TextBlock Text="起動中のアプリにドットを表示する" TextWrapping="Wrap" />
+        </CheckBox>
+        <CheckBox x:Name="FullScreenCheck" Click="Setting_Changed">
+            <TextBlock Text="全画面表示のアプリがあるときは Dock を隠す" TextWrapping="Wrap" />
+        </CheckBox>
+
+
+        <TextBlock Margin="0,16,0,0" TextWrapping="Wrap"
+                   Text="Dock に表示しないアプリ(起動中・最小化・最近使った一覧に出しません。Dock に登録したアプリは対象外)" />
+        <ListBox x:Name="HiddenList" Height="110" Margin="0,4,0,6" SelectionMode="Extended" />
+        <StackPanel Orientation="Horizontal">
+            <Button Content="追加..." MinWidth="80" Margin="0,0,8,0" Click="HiddenAdd_Click" />
+            <Button Content="削除" MinWidth="80" Click="HiddenRemove_Click" />
+        </StackPanel>
+    </StackPanel>
+    <StackPanel x:Name="ThemePanel" Margin="20" Visibility="Hidden">
+        <Grid Margin="0,0,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Text="背景(ライトモード)" VerticalAlignment="Center" Margin="0,0,10,6" />
+            <TextBox Grid.Row="0" Grid.Column="1" x:Name="BgLightBox" IsReadOnly="True" Margin="0,0,0,6" />
+            <Button Grid.Row="0" Grid.Column="2" Content="参照..." Tag="BgLightBox" Margin="8,0,0,6" Padding="12,5" Click="BrowseImage_Click" />
+            <Button Grid.Row="0" Grid.Column="3" Content="クリア" Tag="BgLightBox" Margin="6,0,0,6" Padding="12,5" Click="ClearImage_Click" />
+            <TextBlock Grid.Row="1" Text="背景(ダークモード)" VerticalAlignment="Center" Margin="0,0,10,6" />
+            <TextBox Grid.Row="1" Grid.Column="1" x:Name="BgDarkBox" IsReadOnly="True" Margin="0,0,0,6" />
+            <Button Grid.Row="1" Grid.Column="2" Content="参照..." Tag="BgDarkBox" Margin="8,0,0,6" Padding="12,5" Click="BrowseImage_Click" />
+            <Button Grid.Row="1" Grid.Column="3" Content="クリア" Tag="BgDarkBox" Margin="6,0,0,6" Padding="12,5" Click="ClearImage_Click" />
+            <TextBlock Grid.Row="2" Text="区切り線(ライトモード)" VerticalAlignment="Center" Margin="0,0,10,6" />
+            <TextBox Grid.Row="2" Grid.Column="1" x:Name="SepLightBox" IsReadOnly="True" Margin="0,0,0,6" />
+            <Button Grid.Row="2" Grid.Column="2" Content="参照..." Tag="SepLightBox" Margin="8,0,0,6" Padding="12,5" Click="BrowseImage_Click" />
+            <Button Grid.Row="2" Grid.Column="3" Content="クリア" Tag="SepLightBox" Margin="6,0,0,6" Padding="12,5" Click="ClearImage_Click" />
+            <TextBlock Grid.Row="3" Text="区切り線(ダークモード)" VerticalAlignment="Center" Margin="0,0,10,6" />
+            <TextBox Grid.Row="3" Grid.Column="1" x:Name="SepDarkBox" IsReadOnly="True" Margin="0,0,0,6" />
+            <Button Grid.Row="3" Grid.Column="2" Content="参照..." Tag="SepDarkBox" Margin="8,0,0,6" Padding="12,5" Click="BrowseImage_Click" />
+            <Button Grid.Row="3" Grid.Column="3" Content="クリア" Tag="SepDarkBox" Margin="6,0,0,6" Padding="12,5" Click="ClearImage_Click" />
+            <TextBlock Grid.Row="4" Text="起動中のアプリのドット" VerticalAlignment="Center" Margin="0,0,10,6" />
+            <TextBox Grid.Row="4" Grid.Column="1" x:Name="DotBox" IsReadOnly="True" Margin="0,0,0,6" />
+            <Button Grid.Row="4" Grid.Column="2" Content="参照..." Tag="DotBox" Margin="8,0,0,6" Padding="12,5" Click="BrowseImage_Click" />
+            <Button Grid.Row="4" Grid.Column="3" Content="クリア" Tag="DotBox" Margin="6,0,0,6" Padding="12,5" Click="ClearImage_Click" />
+        </Grid>
+        <TextBlock Foreground="Gray" FontSize="{x:Static local:UiMetrics.SmallFontSize}" TextWrapping="Wrap" Margin="0,2,0,0">
+            <Run Text="PNGのみ。未設定の場合は内蔵Theme。" /><LineBreak />
+            <Run Text="背景は画像を左・中央・右(縦の Dock では上・中央・下)の 3 つに分け、両端はそのまま、中央を伸び縮みさせます。区切り線は Dock の太さに合わせて拡大縮小し、縦の Dock では 90 度回転します。" /><Run Text="起動中のアプリのドットは Dock の位置に合わせて回転します。" />
+        </TextBlock>
+    </StackPanel>
+    </Grid>
+    </ScrollViewer>
+    <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="#33808080" Padding="20,12">
+        <StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="OkButton" Content="OK" IsDefault="True" MinWidth="90" Padding="12,5" Margin="0,0,8,0" Click="Ok_Click" />
+            <Button Content="キャンセル" MinWidth="90" Padding="12,5" Margin="0,0,8,0" Click="Cancel_Click" />
+            <Button x:Name="ApplyButton" Content="適用" MinWidth="90" Padding="12,5" IsEnabled="False" Click="Apply_Click" />
+        </StackPanel>
+        <TextBlock x:Name="VersionText" HorizontalAlignment="Right" Margin="0,8,0,0" FontSize="{x:Static local:UiMetrics.SmallFontSize}" Foreground="Gray" />
+        </StackPanel>
+    </Border>
+    </Grid>
+</Window>

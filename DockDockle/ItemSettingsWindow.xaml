@@ -1,0 +1,78 @@
+<Window x:Class="DockDockle.ItemSettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:DockDockle"
+        Title="アイコンの設定" Width="580" MinWidth="480" MaxWidth="{x:Static SystemParameters.MaximizedPrimaryScreenWidth}" MaxHeight="{x:Static SystemParameters.MaximizedPrimaryScreenHeight}" SizeToContent="Height"
+        WindowStartupLocation="CenterScreen" ResizeMode="CanResize" PreviewKeyDown="Window_PreviewKeyDown">
+    <Grid>
+    <Grid.RowDefinitions>
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="20">
+        <TextBlock Text="項目" />
+        <TextBlock x:Name="PathText" Opacity="0.65" TextWrapping="Wrap" Margin="0,2,0,14" />
+
+        <TextBlock Text="表示名" />
+        <TextBox x:Name="NameBox" Margin="0,4,0,2" TextChanged="Edit_Changed" />
+        <TextBlock Text="空欄の場合はファイル名(フォルダー名)を表示します" Foreground="Gray" FontSize="{x:Static local:UiMetrics.SmallFontSize}" Margin="0,0,0,14" />
+
+        <TextBlock Text="引数" />
+        <TextBox x:Name="ArgsBox" Margin="0,4,0,14" TextChanged="Edit_Changed" />
+
+        <TextBlock Text="アイコン画像 (PNG)" />
+        <Grid Margin="0,4,0,2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="IconBox" IsReadOnly="True" />
+            <Button Grid.Column="1" Content="参照..." Margin="8,0,0,0" Padding="12,5" Click="BrowseIcon_Click" />
+            <Button Grid.Column="2" Content="クリア" Margin="6,0,0,0" Padding="12,5" Click="ClearIcon_Click" />
+        </Grid>
+        <TextBlock Text="指定すると、元のアイコンの代わりにこの画像を表示します" Foreground="Gray" FontSize="{x:Static local:UiMetrics.SmallFontSize}" Margin="0,0,0,14" />
+
+        <StackPanel x:Name="FolderPanel">
+            <TextBlock Text="フォルダーをクリックしたとき" />
+            <ComboBox x:Name="FolderModeCombo" Margin="0,4,0,14" HorizontalAlignment="Left" MinWidth="260"
+                      SelectionChanged="Combo_SelectionChanged">
+                <ComboBoxItem Content="自動(通常はファン表示、最大件数を超えるとグリッド表示)" />
+                <ComboBoxItem Content="ファン表示" />
+                <ComboBoxItem Content="グリッド表示" />
+                <ComboBoxItem Content="リスト表示" />
+                <ComboBoxItem Content="エクスプローラーで開く" />
+            </ComboBox>
+
+            <TextBlock Text="フォルダー内の並び順" />
+            <ComboBox x:Name="SortCombo" Margin="0,4,0,14" HorizontalAlignment="Left" MinWidth="260"
+                      SelectionChanged="Combo_SelectionChanged">
+                <ComboBoxItem Content="名前順" />
+                <ComboBoxItem Content="種類順" />
+                <ComboBoxItem Content="作成日時が新しい順" />
+                <ComboBoxItem Content="更新日時が新しい順" />
+            </ComboBox>
+
+            <TextBlock Text="ファン表示の最大件数(グリッド・リスト表示では全件を表示)" />
+            <Grid Margin="0,4,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" MinWidth="64" />
+                </Grid.ColumnDefinitions>
+                <Slider x:Name="MaxSlider" Minimum="1" Maximum="30" TickFrequency="1"
+                        IsSnapToTickEnabled="True" ValueChanged="MaxSlider_ValueChanged" />
+                <TextBlock x:Name="MaxText" Grid.Column="1" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+        </StackPanel>
+    </StackPanel>
+    </ScrollViewer>
+    <Border Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="#33808080" Padding="20,12">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="OK" IsDefault="True" MinWidth="90" Padding="12,5" Margin="0,0,8,0" Click="Ok_Click" />
+            <Button Content="キャンセル" MinWidth="90" Padding="12,5" Margin="0,0,8,0" Click="Cancel_Click" />
+            <Button x:Name="ApplyButton" Content="適用" MinWidth="90" Padding="12,5" IsEnabled="False" Click="Apply_Click" />
+        </StackPanel>
+    </Border>
+    </Grid>
+</Window>
