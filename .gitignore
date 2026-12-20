@@ -1,0 +1,12 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# ビルドの出力
+[Bb]in/
+[Oo]bj/
+
+# フック用ネイティブプロジェクトの出力
+DockDockle/Hook/out/
+DockDockle/Hook/obj/
