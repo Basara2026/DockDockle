@@ -1960,7 +1960,8 @@ public partial class MainWindow : Window
     /// <returns>表示状態が変わって再描画が必要なら true</returns>
     private bool UpdatePreview(DockItemView? hv, NativeMethods.POINT pt, DateTime now)
     {
-        bool blocked = !S.ShowPreview || _dragging || _pressed != null || _menuOpen || FolderPopupOpen;
+        bool blocked = !S.ShowPreview || _dragging || _pressed != null || _menuOpen || FolderPopupOpen
+                       || _animating.Count > 0;   // 最小化・復元のアニメーション中は、ホバーのプレビューを出さない
         if (blocked)
         {
             if (_previewFor != null) { ClosePreview(); return true; }
@@ -2325,8 +2326,23 @@ public partial class MainWindow : Window
             BeginMinimizeAnimation(hwnd, info, snap);
             if (_animating.Contains(hwnd))
             {
-                Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
-                Thread.Sleep(24);
+                // 最小化は別のスレッドで行う。UI スレッドで ShowWindow を待ったり眠ったりすると、その間は
+                // 吸い込み先(Dock のアイコン)の位置の更新も Dock の動きも止まり、再生は時間で進むので、
+                // 終わったあとに一気に飛んで画面が暴れる(アニメーションが速いほどひどくなる)。
+                // 最初の 1 コマが画面に合成されるのを待ってから、最小化する
+                Task.Run(() =>
+                {
+                    try
+                    {
+                        NativeMethods.DwmFlush();
+                        Thread.Sleep(16);
+                        NativeMethods.ShowWindow(hwnd, NativeMethods.SW_MINIMIZE);
+                    }
+                    catch
+                    {
+                    }
+                });
+                return;
             }
         }
         NativeMethods.ShowWindow(hwnd, NativeMethods.SW_MINIMIZE);
