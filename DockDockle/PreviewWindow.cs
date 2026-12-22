@@ -22,6 +22,7 @@ internal sealed class PreviewWindow : Window
     private const double ThumbH = 125;
 
     private readonly Border _frame = new();
+    private readonly D3DMirror? _mirror;
     private readonly WrapPanel _panel = new();
     private readonly Dictionary<IntPtr, FrameworkElement> _cards = new();
     private readonly List<(IntPtr Hwnd, FrameworkElement Slot)> _liveSlots = new();
@@ -48,7 +49,9 @@ internal sealed class PreviewWindow : Window
 
         _frame.Padding = new Thickness(6);
         _frame.Child = _panel;
+        _frame.CornerRadius = new CornerRadius(8);
         Content = _frame;
+        _mirror = D3DMirror.Attach(this);
 
         SourceInitialized += (_, _) => ApplyWindowStyle();
         IsVisibleChanged += (_, _) => { if (!IsVisible) ClearThumbs(); };
@@ -181,6 +184,7 @@ internal sealed class PreviewWindow : Window
     {
         foreach (var t in _thumbs) NativeMethods.DwmUnregisterThumbnail(t);
         _thumbs.Clear();
+        _mirror?.SetHoles(new List<Int32Rect>());
     }
 
     /// <summary>各カードのサムネイル枠の位置に、ウィンドウのライブ映像を描画させる。</summary>
@@ -192,6 +196,7 @@ internal sealed class PreviewWindow : Window
         IntPtr dest = Handle;
         var dpi = VisualTreeHelper.GetDpi(this);
         _frame.UpdateLayout();
+        var holes = new List<Int32Rect>();   // ライブ映像の上には何も描かない
 
         foreach (var (hwnd, slot) in _liveSlots)
         {
@@ -225,13 +230,18 @@ internal sealed class PreviewWindow : Window
                     fVisible = 1,
                     fSourceClientAreaOnly = 0,
                 };
-                if (NativeMethods.DwmUpdateThumbnailProperties(th, ref props) == 0) _thumbs.Add(th);
+                if (NativeMethods.DwmUpdateThumbnailProperties(th, ref props) == 0)
+                {
+                    _thumbs.Add(th);
+                    holes.Add(new Int32Rect(dx, dy, dw, dh));
+                }
                 else NativeMethods.DwmUnregisterThumbnail(th);
             }
             catch
             {
             }
         }
+        _mirror?.SetHoles(holes);
     }
 
     // ---------------------------------------------------------------- カード
