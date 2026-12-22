@@ -246,6 +246,7 @@ internal sealed class FolderPopupWindow : Window
             Effect = new DropShadowEffect { BlurRadius = 16, ShadowDepth = 3, Opacity = 0.35, Color = Colors.Black },
         };
         Content = root;
+        D3DMirror.Attach(this);
         Width = wW;
         Height = wH;
 
