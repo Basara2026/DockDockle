@@ -80,6 +80,8 @@ public sealed class AppSettings
     public int IconSize { get; set; } = 48;
     public double MaxScale { get; set; } = 1.8;
     public int BottomMargin { get; set; } = 6;
+    /// <summary>描画に Direct3D 11 + DirectComposition を使う(オフ、または使えない場合は WPF の描画)。</summary>
+    public bool UseD3D { get; set; } = true;
     public bool AutoHide { get; set; } = false;
     /// <summary>「自動的に隠す」がオフのとき、他のウィンドウが Dock に重ならないよう作業領域を確保する。</summary>
     public bool AvoidWindowOverlap { get; set; } = true;
@@ -120,12 +122,8 @@ public sealed class AppSettings
     public bool ClickMinimize { get; set; } = true;
     /// <summary>起動中のアプリのアイコンにマウスを重ねたときにウィンドウのサムネイルを表示する。</summary>
     public bool ShowPreview { get; set; } = true;
-    /// <summary>最小化アニメーションを Direct3D 11 + DirectComposition で描く(使えない場合は自動で WPF 描画)。</summary>
-    public bool UseD3DGenie { get; set; } = true;
     /// <summary>全プロセスにフック(DLL を注入)して、最小化の直前にアニメーションを始める。ウィンドウが一瞬消えるのを防ぐ。</summary>
     public bool UseHookMinimize { get; set; } = false;
-    /// <summary>ファン表示の描画に Direct3D 11 + DirectComposition を使う(使えない場合は WPF の描画に切り替わる)。</summary>
-    public bool UseD3DFan { get; set; } = true;
     /// <summary>最小化・復元アニメーションの速さ(標準 = 1.0 倍。大きいほど速い)。</summary>
     public double GenieSpeed { get; set; } = 1.0;
     /// <summary>true にすると、最小化まわりの動作を DockDockle.log に記録する(不具合の調査用)。</summary>
