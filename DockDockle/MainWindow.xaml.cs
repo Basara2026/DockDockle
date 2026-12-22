@@ -144,6 +144,9 @@ public partial class MainWindow : Window
         _dropHint.BorderThickness = new Thickness(1.5);
         Root.Children.Add(_dropHint);
 
+        // 見た目は Direct3D 11 + DirectComposition で描く(WPF の要素はレイアウトと入力だけに使う)
+        D3DMirror.Attach(this);
+
         _timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
         _timer.Tick += OnTick;
 
@@ -1940,6 +1943,7 @@ public partial class MainWindow : Window
                 };
                 _preview.CloseRequested += hwnd =>
                 {
+                    if (ProcessHelper.IsOutOfReach(hwnd)) return;   // 閉じられないので、サムネイルも残す
                     NativeMethods.PostMessage(hwnd, NativeMethods.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
                     if (!_preview!.RemoveCard(hwnd)) ClosePreview();
                     else _previewZone = Rect.Union(_previewZone, _preview.ScreenRect);
@@ -2101,7 +2105,7 @@ public partial class MainWindow : Window
     private IGenieRenderer CreateGenie()
     {
 #if USE_D3D_GENIE
-        if (S.UseD3DGenie)
+        if (S.UseD3D)
         {
             try
             {
@@ -2276,6 +2280,12 @@ public partial class MainWindow : Window
     private void RestoreMinimizedWindow(IntPtr hwnd)
     {
         if (_animating.Contains(hwnd)) return;
+        // 戻せないウィンドウは、アニメーションを再生せず、最小化アイコンも残す
+        if (ProcessHelper.IsOutOfReach(hwnd) && !ProcessHelper.IsTaskManager(hwnd))
+        {
+            AppLog.Write($"restore blocked (elevated) hwnd={hwnd}");
+            return;
+        }
 
         // 「最小化したウィンドウを Dock に表示する」がオフのときは、置き場所が無いので、そのアプリのアイコンへ戻す
         var view = _minViews.FirstOrDefault(m => m.Hwnd == hwnd && !m.Removing);
@@ -2307,7 +2317,8 @@ public partial class MainWindow : Window
 
     private static void DoRestore(IntPtr hwnd)
     {
-        NativeMethods.ShowWindow(hwnd, NativeMethods.SW_RESTORE);
+        // 管理者権限のウィンドウは、ActivateWindow の中の別の方法で戻す
+        if (!ProcessHelper.IsOutOfReach(hwnd)) NativeMethods.ShowWindow(hwnd, NativeMethods.SW_RESTORE);
         ProcessHelper.ActivateWindow(hwnd);
     }
 
@@ -2315,6 +2326,12 @@ public partial class MainWindow : Window
     private void MinimizeWindow(IntPtr hwnd)
     {
         if (NativeMethods.IsIconic(hwnd)) return;
+        // 最小化できないウィンドウに、アニメーションだけを再生しない
+        if (ProcessHelper.IsOutOfReach(hwnd))
+        {
+            AppLog.Write($"minimize blocked (elevated) hwnd={hwnd}");
+            return;
+        }
         // 前面のウィンドウは画面からコピー。前面でないウィンドウだけは、他のウィンドウが重なっていても撮れる
         // PrintWindow を最小化の直前に 1 回だけ使う(最小化されて見えなくなるので再描画は目立たない)
         var snap = SnapshotService.Capture(hwnd, screenCopy: hwnd == NativeMethods.GetForegroundWindow());
