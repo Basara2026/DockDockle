@@ -34,14 +34,13 @@ public partial class SettingsWindow : Window
         MarginSlider.Value = S.BottomMargin;
         LabelSizeSlider.Value = S.LabelFontSize;
         AnimSlider.Value = Math.Clamp(Math.Round(S.GenieSpeed, 1), 0.3, 3.0);
+        D3DCheck.IsChecked = S.UseD3D;
         RecycleBinCheck.IsChecked = S.Items.Any(i => RecycleBinHelper.IsRecycleBin(i.Path));
         RunningAppsCheck.IsChecked = S.ShowRunningApps;
         RecentAppsCheck.IsChecked = S.ShowRecentApps;
         MinimizedCheck.IsChecked = S.ShowMinimizedWindows;
         AnimateCheck.IsChecked = S.AnimateMinimize;
-        D3DGenieCheck.IsChecked = S.UseD3DGenie;
         HookCheck.IsChecked = S.UseHookMinimize;
-        D3DFanCheck.IsChecked = S.UseD3DFan;
         ClickMinimizeCheck.IsChecked = S.ClickMinimize;
         PreviewCheck.IsChecked = S.ShowPreview;
         AutoHideCheck.IsChecked = S.AutoHide;
@@ -239,13 +238,12 @@ public partial class SettingsWindow : Window
             S.Items.Add(new DockItemSetting { Path = RecycleBinHelper.ItemPath, Name = RecycleBinHelper.DisplayName });
         else if (!wantBin && existingBin != null)
             S.Items.Remove(existingBin);
+        S.UseD3D = D3DCheck.IsChecked == true;
         S.ShowRunningApps = RunningAppsCheck.IsChecked == true;
         S.ShowRecentApps = RecentAppsCheck.IsChecked == true;
         S.ShowMinimizedWindows = MinimizedCheck.IsChecked == true;
         S.AnimateMinimize = AnimateCheck.IsChecked == true;
-        S.UseD3DGenie = D3DGenieCheck.IsChecked == true;
         S.UseHookMinimize = HookCheck.IsChecked == true;
-        S.UseD3DFan = D3DFanCheck.IsChecked == true;
         S.ClickMinimize = ClickMinimizeCheck.IsChecked == true;
         S.ShowPreview = PreviewCheck.IsChecked == true;
         S.AutoHide = AutoHideCheck.IsChecked == true;

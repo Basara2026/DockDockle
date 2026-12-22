@@ -116,6 +116,9 @@
             <TextBlock x:Name="AnimText" Grid.Column="1" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" />
         </Grid>
 
+        <CheckBox x:Name="D3DCheck" Click="Setting_Changed" Margin="0,0,0,6">
+            <TextBlock Text="描画に Direct3D 11 を使う" TextWrapping="Wrap" />
+        </CheckBox>
         <CheckBox x:Name="RecycleBinCheck" Click="Setting_Changed" Margin="0,0,0,6">
             <TextBlock Text="ごみ箱を Dock に表示する" TextWrapping="Wrap" />
         </CheckBox>
@@ -133,12 +136,6 @@
         </CheckBox>
         <CheckBox x:Name="HookCheck" Click="Setting_Changed" Margin="0,0,0,6">
             <TextBlock Text="最小化の直前にフックして、ウィンドウが一瞬消えないようにする(全プロセスに DLL を注入。セキュリティソフトが反応することがあります)" TextWrapping="Wrap" />
-        </CheckBox>
-        <CheckBox x:Name="D3DGenieCheck" Click="Setting_Changed" Margin="0,0,0,6">
-            <TextBlock Text="最小化・復元アニメーションに Direct3D 11 を使う(使えない場合は通常描画)" TextWrapping="Wrap" />
-        </CheckBox>
-        <CheckBox x:Name="D3DFanCheck" Click="Setting_Changed" Margin="0,0,0,6">
-            <TextBlock Text="ファン表示に Direct3D 11 を使う(使えない場合は通常描画)" TextWrapping="Wrap" />
         </CheckBox>
         <CheckBox x:Name="ClickMinimizeCheck" Click="Setting_Changed" Margin="0,0,0,6">
             <TextBlock Text="起動中のアプリがアクティブなときにアイコンをクリックすると最小化する" TextWrapping="Wrap" />
