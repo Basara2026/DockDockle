@@ -80,7 +80,7 @@ internal static class ProcessHelper
 
         if (found == IntPtr.Zero) return false;
 
-        if (NativeMethods.IsIconic(found)) NativeMethods.ShowWindow(found, NativeMethods.SW_RESTORE);
+        if (NativeMethods.IsIconic(found)) RestoreIconic(found);
 
         IntPtr fg = NativeMethods.GetForegroundWindow();
         uint fgThread = fg == IntPtr.Zero ? 0 : NativeMethods.GetWindowThreadProcessId(fg, out _);
@@ -93,10 +93,71 @@ internal static class ProcessHelper
         return true;
     }
 
+    [System.Runtime.InteropServices.DllImport("advapi32.dll")]
+    private static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+
+    [System.Runtime.InteropServices.DllImport("advapi32.dll")]
+    private static extern bool GetTokenInformation(IntPtr token, int infoClass, out int info, int length, out int returned);
+
+    /// <summary>
+    /// 管理者権限で動くウィンドウ(タスクマネージャーなど)かどうか。DockDockle が通常の権限のときは、
+    /// そのウィンドウの最小化・復元・終了が Windows に拒否される(UIPI)。
+    /// </summary>
+    public static bool IsOutOfReach(IntPtr hwnd)
+    {
+        if (Environment.IsPrivilegedProcess) return false;
+        NativeMethods.GetWindowThreadProcessId(hwnd, out uint pid);
+        if (pid == 0) return false;
+        IntPtr process = NativeMethods.OpenProcess(NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+        if (process == IntPtr.Zero) return true;
+        try
+        {
+            if (!OpenProcessToken(process, 0x0008 /* TOKEN_QUERY */, out IntPtr token)) return true;
+            try
+            {
+                return GetTokenInformation(token, 20 /* TokenElevation */, out int elevated, sizeof(int), out _) && elevated != 0;
+            }
+            finally
+            {
+                NativeMethods.CloseHandle(token);
+            }
+        }
+        finally
+        {
+            NativeMethods.CloseHandle(process);
+        }
+    }
+
+    public static bool IsTaskManager(IntPtr hwnd)
+    {
+        NativeMethods.GetWindowThreadProcessId(hwnd, out uint pid);
+        return string.Equals(System.IO.Path.GetFileName(GetProcessPath(pid)), "Taskmgr.exe", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>最小化されたウィンドウを元に戻す。</summary>
+    private static void RestoreIconic(IntPtr hwnd)
+    {
+        if (!IsOutOfReach(hwnd))
+        {
+            NativeMethods.ShowWindow(hwnd, NativeMethods.SW_RESTORE);
+            return;
+        }
+        // タスクマネージャーは、もう一度起動すると、動いている本体が自分でウィンドウを戻す
+        if (!IsTaskManager(hwnd)) return;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("taskmgr.exe") { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write("taskmgr restore failed: " + ex.Message);
+        }
+    }
+
     /// <summary>指定したウィンドウを前面に出す(最小化されていれば元に戻す)。</summary>
     public static void ActivateWindow(IntPtr hwnd)
     {
-        if (NativeMethods.IsIconic(hwnd)) NativeMethods.ShowWindow(hwnd, NativeMethods.SW_RESTORE);
+        if (NativeMethods.IsIconic(hwnd)) RestoreIconic(hwnd);
 
         IntPtr fg = NativeMethods.GetForegroundWindow();
         uint fgThread = fg == IntPtr.Zero ? 0 : NativeMethods.GetWindowThreadProcessId(fg, out _);
