@@ -141,7 +141,7 @@ internal sealed class FanWindow : Window
     public void Prepare(double areaW, double areaH, NativeMethods.RECT areaPx)
     {
         if (_closed || IsVisible) return;
-        if (App.Settings.UseD3DFan && PrepareD3D(areaPx)) return;   // Direct3D で描くなら、WPF のウィンドウは作らない
+        if (App.Settings.UseD3D && PrepareD3D(areaPx)) return;   // Direct3D で描くなら、WPF のウィンドウは作らない
         Reusable = true;
         Width = Math.Min(_fw, areaW);
         Height = Math.Min(_fh, areaH);
@@ -624,7 +624,7 @@ internal sealed class FanWindow : Window
         }
     }
 
-    private bool TryUseD3D(FanRequest r) => App.Settings.UseD3DFan && EnsureD3D(r.AreaPx);
+    private bool TryUseD3D(FanRequest r) => App.Settings.UseD3D && EnsureD3D(r.AreaPx);
     private bool PrepareD3D(NativeMethods.RECT areaPx) => EnsureD3D(areaPx);
     private void HideD3D() => _d3dShared?.Hide();
 
