@@ -106,3 +106,47 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved)
     if (reason == DLL_PROCESS_ATTACH) DisableThreadLibraryCalls(inst);
     return TRUE;
 }
+
+/* ------------------------------------------------------------------
+ * システムトレイ: タスクバー(Explorer)のスレッドだけに設定するフック。
+ *  - アプリの Shell_NotifyIcon がタスクバーへ送る WM_COPYDATA(dwData = 1)を、DockDockle へ写して送る。
+ *  - DockDockle からの依頼(dwData = TRAY_REQUEST)で、アイコンの持ち主へ Explorer の中からクリックを送る。
+ * ------------------------------------------------------------------ */
+#define TRAY_SINK_NAME    L"DockDockleTraySink"
+#define TRAY_REQUEST      0x44445452
+
+typedef struct
+{
+    unsigned long long hwnd;
+    unsigned int message, pad;
+    unsigned long long wParam;
+    long long lParam;
+} TRAY_CLICK;
+
+HOOK_EXPORT LRESULT CALLBACK TrayHookProc(int code, WPARAM wParam, LPARAM lParam)
+{
+    if (code == HC_ACTION && lParam)
+    {
+        const CWPSTRUCT *c = (const CWPSTRUCT *)lParam;
+        if (c->message == WM_COPYDATA && c->lParam)
+        {
+            const COPYDATASTRUCT *cds = (const COPYDATASTRUCT *)c->lParam;
+            if (cds->dwData == 1 || cds->dwData == TRAY_REQUEST)
+            {
+                HWND sink = FindWindowExW(HWND_MESSAGE, NULL, NULL, TRAY_SINK_NAME);
+                if (sink && cds->dwData == 1)
+                {
+                    DWORD_PTR result = 0;
+                    SendMessageTimeoutW(sink, WM_COPYDATA, (WPARAM)c->hwnd, c->lParam, SMTO_ABORTIFHUNG, 200, &result);
+                }
+                else if (sink && (HWND)c->wParam == sink && cds->cbData == sizeof(TRAY_CLICK) && cds->lpData)
+                {
+                    const TRAY_CLICK *k = (const TRAY_CLICK *)cds->lpData;
+                    if (k->message >= WM_USER)
+                        PostMessageW((HWND)(ULONG_PTR)k->hwnd, k->message, (WPARAM)k->wParam, (LPARAM)k->lParam);
+                }
+            }
+        }
+    }
+    return CallNextHookEx(NULL, code, wParam, lParam);
+}
