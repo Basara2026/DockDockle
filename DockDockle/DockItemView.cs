@@ -11,6 +11,8 @@ internal enum DockItemKind
     Recent,     // 登録していない、最近使ったアプリ(今は起動していない)
     Minimized,  // 最小化されたウィンドウ
     RecycleBin, // ごみ箱(いちばん端に固定)
+    Tray,       // システムトレイアイコン
+    TrayOverflow, // 非表示のシステムトレイアイコンをまとめた項目
 }
 
 /// <summary>画面上の 1 アイコン分の実行時状態。</summary>
@@ -31,9 +33,14 @@ internal sealed class DockItemView
     {
         DockItemKind.Pinned => PinGroup == 0 ? 0 : 2,
         DockItemKind.Running or DockItemKind.Recent => 1,
+        DockItemKind.Tray or DockItemKind.TrayOverflow => 3,
+        DockItemKind.RecycleBin when AfterTray => 3,
         _ => 2,
     };
     public bool IsRecycleBin { get; set; }
+    public TrayIconInfo? Tray { get; set; }
+    /// <summary>ごみ箱: 前にトレイアイコンがあるときは、区切り線を入れずに同じグループにする</summary>
+    public bool AfterTray { get; set; }
     /// <summary>ごみ箱にものが入っているか(アイコンの切り替え用)</summary>
     public bool BinFull { get; set; }
     /// <summary>アイコン本体の画像(ごみ箱のアイコン差し替え用)</summary>

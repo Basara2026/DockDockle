@@ -37,6 +37,7 @@
     <TabControl x:Name="SettingsTabs" Grid.Row="0" Margin="20,10,20,0" Style="{StaticResource TabStripOnly}"
                 SelectionChanged="Tab_SelectionChanged">
         <TabItem Header="動作設定" />
+        <TabItem Header="システムトレイ" />
         <TabItem Header="Theme" />
     </TabControl>
     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
@@ -105,6 +106,27 @@
             <TextBlock x:Name="LabelSizeText" Grid.Column="1" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" />
         </Grid>
 
+        <TextBlock Text="トレイアイコンのツールチップのフォント" TextWrapping="Wrap" />
+        <ComboBox x:Name="TrayFontCombo" Margin="0,4,0,12" MaxDropDownHeight="360"
+                  SelectionChanged="Font_SelectionChanged">
+            <ComboBox.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding}" FontFamily="{Binding}" FontSize="14" />
+                </DataTemplate>
+            </ComboBox.ItemTemplate>
+        </ComboBox>
+
+        <TextBlock Text="トレイアイコンのツールチップの文字サイズ" TextWrapping="Wrap" />
+        <Grid Margin="0,4,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" MinWidth="64" />
+            </Grid.ColumnDefinitions>
+            <Slider x:Name="TraySizeSlider" Minimum="8" Maximum="40" TickFrequency="1"
+                    IsSnapToTickEnabled="True" ValueChanged="Slider_ValueChanged" />
+            <TextBlock x:Name="TraySizeText" Grid.Column="1" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+        </Grid>
+
         <TextBlock Text="最小化・復元アニメーションの速さ" TextWrapping="Wrap" />
         <Grid Margin="0,4,0,16">
             <Grid.ColumnDefinitions>
@@ -124,6 +146,9 @@
         </CheckBox>
         <CheckBox x:Name="RunningAppsCheck" Click="Setting_Changed" Margin="0,0,0,6">
             <TextBlock Text="未登録アプリを Dock に表示する" TextWrapping="Wrap" />
+        </CheckBox>
+        <CheckBox x:Name="TrayIconsCheck" Click="Setting_Changed" Margin="0,0,0,6">
+            <TextBlock Text="システムトレイアイコンを Dock に表示する" TextWrapping="Wrap" />
         </CheckBox>
         <CheckBox x:Name="RecentAppsCheck" Click="Setting_Changed" Margin="0,0,0,6">
             <TextBlock Text="最近使った未登録アプリを最大3つまで Dock に表示する" TextWrapping="Wrap" />
@@ -170,6 +195,7 @@
             <Button Content="削除" MinWidth="80" Click="HiddenRemove_Click" />
         </StackPanel>
     </StackPanel>
+    <StackPanel x:Name="TrayPanel" Margin="20" Visibility="Hidden" />
     <StackPanel x:Name="ThemePanel" Margin="20" Visibility="Hidden">
         <Grid Margin="0,0,0,0">
             <Grid.ColumnDefinitions>

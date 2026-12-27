@@ -27,15 +27,22 @@ public partial class SettingsWindow : Window
             ? 0
             : fonts.FindIndex(n => string.Equals(n, S.LabelFontFamily, StringComparison.OrdinalIgnoreCase));
         FontCombo.SelectedIndex = fi < 0 ? 0 : fi;
+        TrayFontCombo.ItemsSource = fonts;
+        int ti = string.IsNullOrWhiteSpace(S.TrayTipFontFamily)
+            ? 0
+            : fonts.FindIndex(n => string.Equals(n, S.TrayTipFontFamily, StringComparison.OrdinalIgnoreCase));
+        TrayFontCombo.SelectedIndex = ti < 0 ? 0 : ti;
 
         PositionCombo.SelectedIndex = (int)S.Position;
         IconSizeSlider.Value = S.IconSize;
         ScaleSlider.Value = S.MaxScale;
         MarginSlider.Value = S.BottomMargin;
         LabelSizeSlider.Value = S.LabelFontSize;
+        TraySizeSlider.Value = S.TrayTipFontSize;
         AnimSlider.Value = Math.Clamp(Math.Round(S.GenieSpeed, 1), 0.3, 3.0);
         D3DCheck.IsChecked = S.UseD3D;
         RecycleBinCheck.IsChecked = S.Items.Any(i => RecycleBinHelper.IsRecycleBin(i.Path));
+        TrayIconsCheck.IsChecked = S.ShowTrayIcons;
         RunningAppsCheck.IsChecked = S.ShowRunningApps;
         RecentAppsCheck.IsChecked = S.ShowRecentApps;
         MinimizedCheck.IsChecked = S.ShowMinimizedWindows;
@@ -193,6 +200,7 @@ public partial class SettingsWindow : Window
         ScaleText.Text = $"{ScaleSlider.Value:0.0} 倍";
         MarginText.Text = $"{(int)MarginSlider.Value} px";
         LabelSizeText.Text = $"{(int)LabelSizeSlider.Value} pt";
+        TraySizeText.Text = $"{(int)TraySizeSlider.Value} pt";
         AnimText.Text = $"{AnimSlider.Value:0.0} 倍";
         // 自動的に隠すがオンのときは、重ならない設定は使えない(グレーアウト)
         AvoidOverlapCheck.IsEnabled = AutoHideCheck.IsChecked != true;
@@ -208,11 +216,15 @@ public partial class SettingsWindow : Window
     private void Tab_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!ReferenceEquals(e.OriginalSource, SettingsTabs)) return;   // 中のコンボボックスなどの選択の変更は無視
-        if (BehaviorPanel == null || ThemePanel == null) return;        // 画面の初期化中
-        bool theme = SettingsTabs.SelectedIndex == 1;
+        if (BehaviorPanel == null || TrayPanel == null || ThemePanel == null) return;   // 画面の初期化中
+        int tab = SettingsTabs.SelectedIndex;
         // 非表示にする側も場所は確保して(Hidden)、切り替えてもウィンドウの高さが変わらないようにする
-        BehaviorPanel.Visibility = theme ? Visibility.Hidden : Visibility.Visible;
-        ThemePanel.Visibility = theme ? Visibility.Visible : Visibility.Hidden;
+        BehaviorPanel.Visibility = tab == 0 ? Visibility.Visible : Visibility.Hidden;
+        TrayPanel.Visibility = tab == 1 ? Visibility.Visible : Visibility.Hidden;
+        ThemePanel.Visibility = tab == 2 ? Visibility.Visible : Visibility.Hidden;
+        // 一覧はアプリが多いと長くなるので、ほかのタブを表示している間は高さに影響させない
+        if (tab == 1) BuildTrayList();
+        else TrayPanel.Children.Clear();
     }
 
     private void Setting_Changed(object sender, RoutedEventArgs e)
@@ -231,6 +243,8 @@ public partial class SettingsWindow : Window
         S.BottomMargin = (int)MarginSlider.Value;
         S.LabelFontFamily = FontCombo.SelectedIndex <= 0 ? null : FontCombo.SelectedItem as string;
         S.LabelFontSize = (int)LabelSizeSlider.Value;
+        S.TrayTipFontFamily = TrayFontCombo.SelectedIndex <= 0 ? null : TrayFontCombo.SelectedItem as string;
+        S.TrayTipFontSize = (int)TraySizeSlider.Value;
         S.GenieSpeed = Math.Round(AnimSlider.Value, 1);
         bool wantBin = RecycleBinCheck.IsChecked == true;
         var existingBin = S.Items.FirstOrDefault(i => RecycleBinHelper.IsRecycleBin(i.Path));
@@ -239,6 +253,9 @@ public partial class SettingsWindow : Window
         else if (!wantBin && existingBin != null)
             S.Items.Remove(existingBin);
         S.UseD3D = D3DCheck.IsChecked == true;
+        S.ShowTrayIcons = TrayIconsCheck.IsChecked == true;
+        S.TrayIconRules = _trayRules.ToDictionary(p => p.Key, p => p.Value.Clone());
+        TrayIconImages.ClearCache();
         S.ShowRunningApps = RunningAppsCheck.IsChecked == true;
         S.ShowRecentApps = RecentAppsCheck.IsChecked == true;
         S.ShowMinimizedWindows = MinimizedCheck.IsChecked == true;
