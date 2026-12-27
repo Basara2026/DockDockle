@@ -1215,6 +1215,8 @@ public partial class MainWindow : Window
             HoverLabelText.MaxWidth = Vertical ? _labelReserve - 40 : 600;
         }
         HoverLabel.Visibility = Visibility.Visible;
+        // 文字を変えた直後は、親の Border が前の大きさを返すので、測り直させる(位置がずれて表示されないように)
+        HoverLabel.InvalidateMeasure();
         HoverLabel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         double lw = HoverLabel.DesiredSize.Width, lh = HoverLabel.DesiredSize.Height;
         switch (Pos)
