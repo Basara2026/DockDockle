@@ -111,7 +111,9 @@ internal sealed class FolderPopupWindow : Window
 
     public void Open(FanRequest r, bool grid)
     {
-        var entries = LoadEntries(r);
+        var entries = r.Tray != null
+            ? r.Tray.Select(t => new Entry(t.Name, t.Key, t.Icon)).ToList()
+            : LoadEntries(r);
         bool light = r.Light;
         Brush fg = light ? Brushes.Black : Brushes.White;
         var hoverBrush = new SolidColorBrush(light ? Color.FromArgb(0x24, 0, 0, 0) : Color.FromArgb(0x38, 255, 255, 255));
@@ -163,12 +165,26 @@ internal sealed class FolderPopupWindow : Window
                 CornerRadius = new CornerRadius(8),
                 Background = Brushes.Transparent,
                 Child = inner,
-                ToolTip = en.Name,
+                ToolTip = r.Tray == null ? en.Name : new ToolTip
+                {
+                    Content = new TextBlock { Text = en.Name, TextWrapping = TextWrapping.Wrap, MaxWidth = 600 },
+                    FontSize = fontSize,
+                    FontFamily = typeface ?? SystemFonts.MessageFontFamily,
+                },
                 Cursor = Cursors.Hand,
             };
             cell.MouseEnter += (_, _) => cell.Background = hoverBrush;
             cell.MouseLeave += (_, _) => cell.Background = Brushes.Transparent;
-            cell.MouseLeftButtonUp += (_, e) => { e.Handled = true; OpenEntry(en.Path); };
+            if (r.OnTray is { } onTray)
+            {
+                cell.MouseLeftButtonDown += (_, e) => { e.Handled = true; onTray(en.Path, TrayButton.Down); };
+                cell.MouseLeftButtonUp += (_, e) => { e.Handled = true; onTray(en.Path, TrayButton.Up); };
+                cell.MouseRightButtonUp += (_, e) => { e.Handled = true; onTray(en.Path, TrayButton.Right); };
+            }
+            else
+            {
+                cell.MouseLeftButtonUp += (_, e) => { e.Handled = true; OpenEntry(en.Path); };
+            }
             return cell;
         }
 
@@ -209,6 +225,11 @@ internal sealed class FolderPopupWindow : Window
                 DockPanel.SetDock(img, Dock.Left);
                 row.Children.Add(img);
                 var tb = MakeText(en.Name);
+                if (r.Tray != null)   // ツールチップの全文を折り返して表示する
+                {
+                    tb.TextWrapping = TextWrapping.Wrap;
+                    tb.TextTrimming = TextTrimming.None;
+                }
                 tb.Margin = new Thickness(10, 0, 0, 0);
                 tb.VerticalAlignment = VerticalAlignment.Center;
                 row.Children.Add(tb);

@@ -145,6 +145,7 @@ float4 PSShadow(PSIn i) : SV_Target { float a = tex.SampleLevel(smpB, i.uv, 3.5)
     private Thread? _thread;
     private bool _disposed;
     private Action<string>? _onActivate;
+    private Action<string, TrayButton>? _onTray;   // トレイアイコンを並べているとき
     private Action? _onDismiss;
 
     public bool IsShown => _shown;
@@ -436,12 +437,13 @@ float4 PSShadow(PSIn i) : SV_Target { float a = tex.SampleLevel(smpB, i.uv, 3.5)
 
     /// <summary>ファンを開く。座標は DIP、scale は DIP → px の倍率。UI スレッドから呼ぶ。</summary>
     public void Open(NativeMethods.RECT areaPx, double scale, double iconDip, IReadOnlyList<FanItem> items,
-        Action<string> onActivate, Action onDismiss)
+        Action<string> onActivate, Action onDismiss, Action<string, TrayButton>? onTray = null)
     {
         int aw = areaPx.Right - areaPx.Left, ah = areaPx.Bottom - areaPx.Top;
         EnsureSize(aw, ah);
         _onActivate = onActivate;
         _onDismiss = onDismiss;
+        _onTray = onTray;
 
         double iconPx = iconDip * scale;
         var entries = new LEntry[items.Count];
@@ -762,12 +764,21 @@ float4 PSShadow(PSIn i) : SV_Target { float a = tex.SampleLevel(smpB, i.uv, 3.5)
                 }
                 return IntPtr.Zero;
             }
+            case 0x0205:   // WM_RBUTTONUP
+            {
+                int x = (short)((long)lParam & 0xFFFF), y = (short)(((long)lParam >> 16) & 0xFFFF);
+                int h = HitTest(x, y);
+                if (h >= 0 && _onTray != null && _layout is { } l) _onTray(l.Entries[h].Path, TrayButton.Right);
+                return IntPtr.Zero;
+            }
+            case 0x0203:   // WM_LBUTTONDBLCLK
             case WM_LBUTTONDOWN:
             {
                 int x = (short)((long)lParam & 0xFFFF), y = (short)(((long)lParam >> 16) & 0xFFFF);
                 _hover = HitTest(x, y);
                 _pressed = _hover;
                 if (_hover < 0) _onDismiss?.Invoke();   // 外側のクリックで閉じる
+                else if (_onTray != null && _layout is { } down) _onTray(down.Entries[_hover].Path, TrayButton.Down);
                 return IntPtr.Zero;
             }
             case WM_LBUTTONUP:
@@ -779,7 +790,9 @@ float4 PSShadow(PSIn i) : SV_Target { float a = tex.SampleLevel(smpB, i.uv, 3.5)
                 if (h >= 0 && h == pressed)
                 {
                     string? path = _layout?.Entries[h].Path;
-                    if (path != null) _onActivate?.Invoke(path);
+                    if (path == null) return IntPtr.Zero;
+                    if (_onTray != null) _onTray(path, TrayButton.Up);
+                    else _onActivate?.Invoke(path);
                 }
                 return IntPtr.Zero;
             }

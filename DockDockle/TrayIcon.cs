@@ -18,6 +18,13 @@ internal sealed class TrayIcon : IDisposable
     private readonly string _tip;
     private bool _added;
 
+    /// <summary>DockDockle 自身のトレイアイコン(Dock に表示するために参照する)</summary>
+    public static TrayIcon? Current { get; private set; }
+    public IntPtr Handle => _source.Handle;
+    public IntPtr IconHandle => _hIcon;
+    public string Tip => _tip;
+    public uint CallbackMessage => (uint)WM_APP_TRAY;
+
     public event Action? LeftClick;
     public event Action? RightClick;
 
@@ -38,6 +45,7 @@ internal sealed class TrayIcon : IDisposable
         if (small[0] != IntPtr.Zero && large[0] != IntPtr.Zero) NativeMethods.DestroyIcon(large[0]);
 
         Add();
+        Current = this;
     }
 
     private NativeMethods.NOTIFYICONDATA Data() => new()
@@ -56,7 +64,8 @@ internal sealed class TrayIcon : IDisposable
     private void Add()
     {
         var d = Data();
-        _added = NativeMethods.Shell_NotifyIcon(NIM_ADD, ref d);
+        // 再登録の依頼で登録済みのまま呼ばれた場合は失敗するので、登録済みの状態は保つ
+        _added = NativeMethods.Shell_NotifyIcon(NIM_ADD, ref d) || _added;
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -77,6 +86,7 @@ internal sealed class TrayIcon : IDisposable
 
     public void Dispose()
     {
+        if (Current == this) Current = null;
         if (_added)
         {
             var d = Data();

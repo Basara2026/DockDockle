@@ -30,6 +30,9 @@ internal sealed class FanRequest
     public FontFamily? Font { get; init; }
     public double FontSize { get; init; } = 13;
     public bool Light { get; init; }
+    /// <summary>指定したときは、フォルダーの中身ではなく、非表示のトレイアイコンを並べる</summary>
+    public IReadOnlyList<TrayEntry>? Tray { get; init; }
+    public Action<string, TrayButton>? OnTray { get; init; }
 }
 
 /// <summary>フォルダーの中身を Dock のアイコンから扇状に広げて表示するオーバーレイ。</summary>
@@ -355,11 +358,20 @@ internal sealed class FanWindow : Window
         _canvas.Children.Clear();
 
         // 手前(Dock に近い方)から並べる。いちばん奥が「エクスプローラーで開く」
-        var farToNear = LoadEntries(r);
-        double tLoadEnd = swOpen.Elapsed.TotalMilliseconds;
         var items = new List<Entry>();
-        for (int j = farToNear.Count - 1; j >= 0; j--) items.Add(farToNear[j]);
-        items.Add(new Entry("エクスプローラーで開く", r.FolderPath, r.FolderIcon));
+        double tLoadEnd;
+        if (r.Tray != null)
+        {
+            items.AddRange(r.Tray.Select(t => new Entry(t.Name, t.Key, t.Icon)));
+            tLoadEnd = swOpen.Elapsed.TotalMilliseconds;
+        }
+        else
+        {
+            var farToNear = LoadEntries(r);
+            tLoadEnd = swOpen.Elapsed.TotalMilliseconds;
+            for (int j = farToNear.Count - 1; j >= 0; j--) items.Add(farToNear[j]);
+            items.Add(new Entry("エクスプローラーで開く", r.FolderPath, r.FolderIcon));
+        }
         int k = items.Count;
         bool d3d = TryUseD3D(r);   // Direct3D 11 で描くか(使えない・オフのときは WPF)
         double scalePx = r.Area.Width > 0 ? (r.AreaPx.Right - r.AreaPx.Left) / r.Area.Width : 1;   // DIP → px
@@ -371,6 +383,16 @@ internal sealed class FanWindow : Window
 
         // 扇の形: 奥へ行くほど横にそれ、傾きも大きくなる
         double step = s * 1.27;
+        // 全文のツールチップが上下で重ならないよう、いちばん高いラベルに合わせて間隔を広げる
+        if (r.Tray != null && r.Pos is DockPosition.Top or DockPosition.Bottom)
+        {
+            foreach (var item in items)
+            {
+                var probe = BuildLabelBorder(item, r, 0);
+                probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                step = Math.Max(step, probe.DesiredSize.Height + 6);
+            }
+        }
         double b = s * 0.078, e2 = s * 0.0198;
         double first = r.IconExtent + s * 0.7;
 
@@ -554,9 +576,15 @@ internal sealed class FanWindow : Window
 
             // クリックで開く
             string path = items[i].Path;
+            if (r.OnTray is { } onTray)
+            {
+                p.Panel.AddHandler(MouseLeftButtonDownEvent, new MouseButtonEventHandler((_, ev) => { ev.Handled = true; onTray(path, TrayButton.Down); }), true);
+                p.Panel.MouseRightButtonUp += (_, ev) => { ev.Handled = true; onTray(path, TrayButton.Right); };
+            }
             p.Panel.MouseLeftButtonUp += (_, ev) =>
             {
                 ev.Handled = true;
+                if (r.OnTray != null) { r.OnTray(path, TrayButton.Up); return; }
                 Dismiss();
                 try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose(); } catch { }
             };
@@ -676,7 +704,8 @@ internal sealed class FanWindow : Window
                     Dismiss();
                     try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose(); } catch { }
                 },
-                Dismiss);
+                Dismiss,
+                r.OnTray);
             double tEnd = swOpen.Elapsed.TotalMilliseconds;
             AppLog.Write($"fan open: renderer=d3d items={list.Count} | load={tLoadEnd:F1}ms labels+layout={tBuildEnd - tLoadEnd:F1}ms " +
                          $"prepare={tPrepared - tBuildEnd:F1}ms textures+show={tEnd - tPrepared:F1}ms total={tEnd:F1}ms");
@@ -707,7 +736,9 @@ internal sealed class FanWindow : Window
         {
             Text = entry.Name,
             MaxWidth = 260,
-            TextTrimming = TextTrimming.CharacterEllipsis,
+            // トレイのツールチップは、折り返して全文を表示する
+            TextTrimming = r.Tray != null ? TextTrimming.None : TextTrimming.CharacterEllipsis,
+            TextWrapping = r.Tray != null ? TextWrapping.Wrap : TextWrapping.NoWrap,
             FontSize = r.FontSize,
             Foreground = r.Light ? Brushes.Black : Brushes.White,
         };
@@ -731,7 +762,7 @@ internal sealed class FanWindow : Window
     /// <summary>ラベルを画像にする(Direct3D 描画用)。同じ文字・見た目・倍率なら、前回の画像を使い回す。W、H は DIP。</summary>
     private static (BitmapSource Bmp, double W, double H, string Key) RenderLabel(Entry entry, FanRequest r, double labelRot, double scale)
     {
-        string key = $"{entry.Name}|{r.Font?.Source}|{r.FontSize}|{r.Light}|{labelRot}|{scale:F3}";
+        string key = $"{entry.Name}|{r.Font?.Source}|{r.FontSize}|{r.Light}|{labelRot}|{scale:F3}|{r.Tray != null}";
         if (LabelCache.TryGetValue(key, out var hit)) return (hit.Bmp, hit.W, hit.H, key);
 
         var border = BuildLabelBorder(entry, r, labelRot);
