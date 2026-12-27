@@ -89,9 +89,23 @@ public sealed class AppSettings
     /// <summary>アイコン名のフォント(未指定ならシステムの既定)。</summary>
     public string? LabelFontFamily { get; set; }
     public double LabelFontSize { get; set; } = 13;
+    /// <summary>トレイアイコンのツールチップのフォント(未指定ならシステムの既定)。</summary>
+    public string? TrayTipFontFamily { get; set; }
+    public double TrayTipFontSize { get; set; } = 13;
+    /// <summary>トレイアイコンの画像の置き換え(キーは実行ファイルのパスの小文字)。</summary>
+    public Dictionary<string, TrayAppRule> TrayIconRules { get; set; } = new();
     public bool ShowRunningIndicator { get; set; } = true;
     public bool HideInFullScreen { get; set; } = true;
     public bool ShowRunningApps { get; set; } = true;
+    /// <summary>タスクバーに表示されているシステムトレイアイコンを Dock に表示する。</summary>
+    public bool ShowTrayIcons { get; set; } = true;
+    /// <summary>タスクバーを非表示にする。</summary>
+    public bool HideTaskbar { get; set; }
+    /// <summary>非表示にする前のタスクバーの状態(戻すために保存する)。</summary>
+    public int? TaskbarStateBeforeHide { get; set; }
+    /// <summary>非表示のトレイアイコンの表示方法(Auto = 10 個まではファン、超えるときはグリッド)。</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public FolderViewMode TrayOverflowMode { get; set; } = FolderViewMode.Auto;
     /// <summary>最近使った登録外のアプリ(最大 3 つ)を、起動中のアプリの隣に表示する。</summary>
     public bool ShowRecentApps { get; set; } = true;
     /// <summary>最近使った登録外のアプリ(新しい順)。アクティブになったことのあるアプリだけを記録する。</summary>
@@ -208,6 +222,7 @@ public sealed class AppSettings
         MaxScale = Math.Clamp(MaxScale, 1.0, 3.0);
         BottomMargin = Math.Clamp(BottomMargin, 0, 64);
         LabelFontSize = Math.Clamp(LabelFontSize, 8, 40);
+        TrayTipFontSize = Math.Clamp(TrayTipFontSize, 8, 40);
         GenieSpeed = Math.Clamp(GenieSpeed, 0.1, 5.0);
         foreach (var it in Items)
             if (it != null) it.FolderMaxItems = Math.Clamp(it.FolderMaxItems, 1, 30);

@@ -50,7 +50,7 @@ public partial class MainWindow : Window
     private readonly List<DockItemView> _minViews = new();
     private DockItemView? _binView;   // ごみ箱(いちばん端)
     private List<DockItemView> _items = new();   // 表示順(登録項目 → 起動中 → 最小化)
-    private readonly Border[] _seps = { new Border(), new Border() };
+    private readonly Border[] _seps = { new Border(), new Border(), new Border() };
     private readonly Border _dropHint = new();
     private DockItemView? _dropTarget;
     private readonly DispatcherTimer _timer;
@@ -181,6 +181,8 @@ public partial class MainWindow : Window
             if (_winEventHook != IntPtr.Zero) NativeMethods.UnhookWinEvent(_winEventHook);
             _minHook?.Dispose();
             _minHook = null;
+            StopTrayService();
+            TaskbarHider.Restore();
             _genie?.Close();
             try { if (_fan?.IsUsable == true) _fan.Close(); } catch { }
             try { if (_popup != null) { _popup.Dismissed -= OnFanDismissed; _popup.Close(); } } catch { }
@@ -216,6 +218,8 @@ public partial class MainWindow : Window
         UpdateLabelFont();
         UpdateTheme();   // 見た目の画像(背景・区切り線・点)の変更も、ここで反映する
         UpdateMinimizeHook();
+        UpdateTrayService();
+        TaskbarHider.Apply(S.HideTaskbar);
         ApplyMetrics();
         RebuildItems();
     }
@@ -227,6 +231,12 @@ public partial class MainWindow : Window
         double extra = size * (S.MaxScale - 1);
         _labelReserve = Math.Max(LabelReserveW, S.LabelFontSize * 16);
         double labelSpace = Vertical ? _labelReserve : Math.Max(LabelH, S.LabelFontSize * 1.5 + 24);
+        if (S.ShowTrayIcons)
+        {
+            // ツールチップの全文が切れないよう、数行分の場所を確保する
+            _labelReserve = Math.Max(_labelReserve, S.TrayTipFontSize * 18);
+            labelSpace = Vertical ? _labelReserve : Math.Max(labelSpace, S.TrayTipFontSize * 1.5 * 7 + 24);
+        }
         _thick = Math.Ceiling(_barH + extra + labelSpace + S.BottomMargin + 6);
         UpdateAppBar();   // 先に作業領域を確保してから、Dock の位置を決める
         var wa = GetWorkAreaDip(out _);
@@ -571,7 +581,13 @@ public partial class MainWindow : Window
         list.AddRange(pinned.Where(v => v.PinGroup == 1));
         list.AddRange(pinned.Where(v => v.PinGroup == 2));
         list.AddRange(_minViews);
-        if (_binView != null) list.Add(_binView);
+        list.AddRange(_trayViews);
+        if (_overflowView != null) list.Add(_overflowView);
+        if (_binView != null)
+        {
+            _binView.AfterTray = _trayViews.Count > 0 || _overflowView != null;
+            list.Add(_binView);
+        }
         return list;
     }
 
@@ -590,6 +606,9 @@ public partial class MainWindow : Window
         _recentViews.Clear();
         _recentExists.Clear();
         _minViews.Clear();
+        _trayViews.Clear();
+        _overflowView = null;
+        _lastTraySync = DateTime.MinValue;
         _binView = null;
         S.EnsureBinLast();
         foreach (var s in S.Items)
@@ -827,6 +846,8 @@ public partial class MainWindow : Window
         try { p = PointFromScreen(new Point(pt.X, pt.Y)); }
         catch { return; }
 
+        SyncTray(now);
+
         bool changed = false;
 
         // 追加・削除のアニメーション
@@ -840,6 +861,7 @@ public partial class MainWindow : Window
         removedAny |= RemoveFinished(_runningViews);
         removedAny |= RemoveFinished(_recentViews);
         removedAny |= RemoveFinished(_minViews);
+        removedAny |= RemoveFinished(_trayViews);
         if (removedAny) { Recompose(); changed = true; }
 
         double size = S.IconSize;
@@ -1161,7 +1183,8 @@ public partial class MainWindow : Window
             u = AlongOf(_dragPoint);
             tip = DepthOf(_dragPoint) + size / 2;
         }
-        else if (S.ShowLabels && !_menuOpen && _hoverIndex >= 0 && _hoverIndex < _items.Count
+        else if (!_menuOpen && _hoverIndex >= 0 && _hoverIndex < _items.Count
+                 && (S.ShowLabels || _items[_hoverIndex].Kind == DockItemKind.Tray)   // トレイのツールチップは常に出す
                  && !ReferenceEquals(_items[_hoverIndex], _previewFor)
                  && !ReferenceEquals(_items[_hoverIndex], _fanFor))
         {
@@ -1174,8 +1197,23 @@ public partial class MainWindow : Window
         if (text == null) { HoverLabel.Visibility = Visibility.Collapsed; return; }
 
         HoverLabelText.Text = text;
-        HoverLabelText.TextTrimming = TextTrimming.CharacterEllipsis;
-        HoverLabelText.MaxWidth = Vertical ? _labelReserve - 40 : 600;
+        if (!_dragging && _hoverIndex >= 0 && _hoverIndex < _items.Count && _items[_hoverIndex].Kind == DockItemKind.Tray)
+        {
+            // トレイアイコンのツールチップは、折り返して全文を表示する
+            if (string.IsNullOrWhiteSpace(S.TrayTipFontFamily)) HoverLabelText.ClearValue(TextBlock.FontFamilyProperty);
+            else HoverLabelText.FontFamily = new FontFamily(S.TrayTipFontFamily);
+            HoverLabelText.FontSize = S.TrayTipFontSize;
+            HoverLabelText.TextTrimming = TextTrimming.None;
+            HoverLabelText.TextWrapping = TextWrapping.Wrap;
+            HoverLabelText.MaxWidth = Vertical ? _labelReserve - 40 : Math.Max(120, Math.Min(600, _len - 40));
+        }
+        else
+        {
+            UpdateLabelFont();
+            HoverLabelText.TextTrimming = TextTrimming.CharacterEllipsis;
+            HoverLabelText.TextWrapping = TextWrapping.NoWrap;
+            HoverLabelText.MaxWidth = Vertical ? _labelReserve - 40 : 600;
+        }
         HoverLabel.Visibility = Visibility.Visible;
         HoverLabel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         double lw = HoverLabel.DesiredSize.Width, lh = HoverLabel.DesiredSize.Height;
@@ -1257,6 +1295,11 @@ public partial class MainWindow : Window
     private void OnItemClick(DockItemView v)
     {
         ClosePreview();
+        if (v.Kind == DockItemKind.TrayOverflow)
+        {
+            OpenTrayOverflow(v);
+            return;
+        }
         if (v.Kind == DockItemKind.Minimized)
         {
             RestoreMinimizedWindow(v.Hwnd);
@@ -2374,6 +2417,7 @@ public partial class MainWindow : Window
 
     private void Item_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        if (TrayMouse(sender, e, (t, i) => t.LeftDown(i, e.ClickCount == 2))) return;
         if (sender is not FrameworkElement fe || fe.Tag is not DockItemView v) return;
         _pressed = v;
         _pressPoint = e.GetPosition(Root);
@@ -2385,6 +2429,7 @@ public partial class MainWindow : Window
 
     private void Item_MouseMove(object sender, MouseEventArgs e)
     {
+        if (TrayMouse(sender, e, (t, i) => t.MouseMove(i))) return;
         if (_pressed == null || e.LeftButton != MouseButtonState.Pressed) return;
         if (_pressed.Kind != DockItemKind.Pinned) return; // 並べ替えは登録項目のみ
         var p = e.GetPosition(Root);
@@ -2411,6 +2456,7 @@ public partial class MainWindow : Window
 
     private void Item_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        if (TrayMouse(sender, e, (t, i) => t.LeftUp(i))) return;
         if (_pressed == null) return;
         var v = _pressed;
         bool dragged = _dragging, remove = _willRemove;
@@ -2508,9 +2554,15 @@ public partial class MainWindow : Window
 
     private void Item_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
     {
+        if (TrayMouse(sender, e, (t, i) => { ClosePreview(); t.RightClick(i); })) return;
         if (sender is not FrameworkElement fe || fe.Tag is not DockItemView v) return;
         e.Handled = true;
         if (v.Removing) return;
+        if (v.Kind == DockItemKind.TrayOverflow)
+        {
+            ShowOverflowMenu();
+            return;
+        }
 
         var menu = new ContextMenu();
         switch (v.Kind)
@@ -2583,11 +2635,13 @@ public partial class MainWindow : Window
                 }));
                 menu.Items.Add(new Separator());
                 menu.Items.Add(MI("設定", () => App.Current.OpenItemSettings(v.Setting)));
+                if (IsExplorerItem(v)) AddStartItems(menu);
                 ShowMenu(menu);
                 return;
         }
         menu.Items.Add(new Separator());
         menu.Items.Add(MI("設定...", () => App.Current.OpenSettings()));
+        if (IsExplorerItem(v)) AddStartItems(menu);
         ShowMenu(menu);
     }
 
@@ -2601,6 +2655,15 @@ public partial class MainWindow : Window
             menu.Items.Add(new Separator());
         }
         menu.Items.Add(MI("設定...", () => App.Current.OpenSettings()));
+        var hideTaskbar = MI("タスクバーを非表示にする", () =>
+        {
+            S.HideTaskbar = !S.HideTaskbar;
+            S.Save();
+            TaskbarHider.Apply(S.HideTaskbar);
+        });
+        hideTaskbar.IsCheckable = true;   // これがないとチェックが表示されない
+        hideTaskbar.IsChecked = S.HideTaskbar;
+        menu.Items.Add(hideTaskbar);
         menu.Items.Add(new Separator());
         menu.Items.Add(MI("終了", () => App.Current.Quit()));
         ShowMenu(menu);
@@ -2630,6 +2693,7 @@ public partial class MainWindow : Window
         double u = AlongOf(p);
         foreach (var v in _items)
         {
+            if (v.Kind is DockItemKind.Tray or DockItemKind.TrayOverflow) continue;
             if (v.Removing || v.Kind == DockItemKind.Minimized) continue;
             bool ok = v.IsRecycleBin || (allowApps && !v.IsFolder && v.IsExe);
             if (!ok) continue;
