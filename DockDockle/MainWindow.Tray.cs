@@ -141,7 +141,7 @@ public partial class MainWindow
             Tray = icons.Select(i => new TrayEntry(
                 i.Name,
                 i.Key,
-                TrayIconImages.Resolve(i) is var (image, replaced) && replaced ? image : TrayImages.Pad(i.Icon!))).ToList(),
+                TrayIconImages.Resolve(i).Image)).ToList(),
             OnTray = clicker.Button,
             FolderIcon = v.NormalIcon!,
             Origin = ItemCenterScreenDip(v),
@@ -207,9 +207,8 @@ public partial class MainWindow
     private void ShowTrayImage(DockItemView v, TrayIconInfo info)
     {
         if (v.MainImage == null) return;
-        var (image, replaced) = TrayIconImages.Resolve(info);
-        // 元の画像は小さい(16〜32px)ので、ぼけが目立たないよう少し小さく置く
-        double size = S.IconSize * (replaced ? 1.0 : 0.62);
+        var image = TrayIconImages.Resolve(info).Image;
+        double size = S.IconSize;   // 元の画像も、置き換えた画像と同じ大きさで表示する
         if (!ReferenceEquals(v.MainImage.Source, image)) v.MainImage.Source = image;
         if (v.MainImage.Width != size) v.MainImage.Width = v.MainImage.Height = size;
     }

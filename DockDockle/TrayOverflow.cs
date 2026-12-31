@@ -67,15 +67,6 @@ internal sealed class TrayClicker
 
 internal static class TrayImages
 {
-    /// <summary>小さいトレイの画像がぼけて見えにくいよう、余白を付けて少し小さく置く。</summary>
-    public static ImageSource Pad(ImageSource icon)
-    {
-        var visual = new DrawingVisual();
-        RenderOptions.SetBitmapScalingMode(visual, BitmapScalingMode.HighQuality);
-        using (var dc = visual.RenderOpen()) dc.DrawImage(icon, new Rect(24, 24, 80, 80));
-        return Render(visual);
-    }
-
     private static ImageSource? _overflowIcon;
 
     /// <summary>
@@ -95,13 +86,5 @@ internal static class TrayImages
         var rotated = new TransformedBitmap((BitmapSource)_overflowIcon, new RotateTransform(angle));
         rotated.Freeze();
         return rotated;
-    }
-
-    private static ImageSource Render(DrawingVisual visual)
-    {
-        var bmp = new RenderTargetBitmap(128, 128, 96, 96, PixelFormats.Pbgra32);
-        bmp.Render(visual);
-        bmp.Freeze();
-        return bmp;
     }
 }
