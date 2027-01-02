@@ -2637,6 +2637,12 @@ public partial class MainWindow : Window
                 }));
                 menu.Items.Add(new Separator());
                 menu.Items.Add(MI("設定", () => App.Current.OpenItemSettings(v.Setting)));
+                if (v.IsRecycleBin)
+                {
+                    menu.Items.Add(new Separator());
+                    // Windows キー + D。メニューが閉じた後に送る
+                    menu.Items.Add(MI("デスクトップ", () => Dispatcher.BeginInvoke(() => SendWinKey('D'), System.Windows.Threading.DispatcherPriority.Background)));
+                }
                 if (IsExplorerItem(v)) AddStartItems(menu);
                 ShowMenu(menu);
                 return;
